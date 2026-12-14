@@ -1,0 +1,11 @@
+# tested with Python 3.13 (numpy 2.5 needs Python >= 3.12)
+numpy==2.5.3
+opencv-python==5.0.0.93
+Pillow==13.0.0
+pypdf==6.17.0
+# optional: searchable PDFs (also needs the Tesseract program installed)
+pytesseract==0.3.13
+# optional: SSIM in evaluate.py
+scikit-image==0.26.0
+# optional: tests
+pytest==9.1.1
