@@ -126,3 +126,17 @@ def test_scan_image_end_to_end(samples):
     r = scan_image(img, mode="color")
     assert r.doc_type == "id"
     assert r.scan.shape[:2] == (638, 1011)
+
+
+def test_coloured_paper_keeps_its_colour():
+    page = np.zeros((400, 300, 3), np.uint8)
+    page[:] = (120, 220, 120)                       # green cover (BGR)
+    shadow = np.linspace(0.6, 1.0, 300)[None, :, None]       # soft shadow from the left
+    page = (page * shadow).astype(np.uint8)
+    out = enhance(page, "color")
+    hsv = cv2.cvtColor(out, cv2.COLOR_BGR2HSV)
+    assert np.median(hsv[:, :, 1]) > 60             # still clearly green, not white
+    # the shadow is gone: left and right edges have similar lightness
+    L = cv2.cvtColor(out, cv2.COLOR_BGR2LAB)[:, :, 0].astype(float)
+    L_in = cv2.cvtColor(page, cv2.COLOR_BGR2LAB)[:, :, 0].astype(float)
+    assert abs(L[:, 10:40].mean() - L[:, 260:290].mean()) < 0.3 * abs(L_in[:, 10:40].mean() - L_in[:, 260:290].mean())
