@@ -6,7 +6,7 @@ I built a scanner that turns a phone photo of a page, a receipt or an ID card, t
 
 ## Result
 
-Corners were found automatically in **20 of 27 real phone photos** that I took, and all of them can be fixed with `--manual`. On a 100-image test set with exact ground truth, **95 % of documents had all 4 corners within 1 % of the image diagonal**. On that set the median corner error is **0.27 px** and the median aspect-ratio error is **0.12 %**.
+Corners were found automatically in **24 of 31 real phone photos** that I took, and all of them can be fixed with `--manual`. On a 100-image test set with exact ground truth, **95 % of documents had all 4 corners within 1 % of the image diagonal**. On that set the median corner error is **0.27 px** and the median aspect-ratio error is **0.12 %**.
 
 ## How to run
 
@@ -54,11 +54,11 @@ photo ──► downscale + morphological closing (erase the print)
 
 **True proportions from one photo.** I implemented the single-view rectangle method of Zhang & He (*Whiteboard scanning and image enhancement*, 2007). The four corners of a rectangle give enough constraints to estimate the camera focal length, and from it the real width/height ratio. When the view is almost straight-on the focal length cannot be measured, so I fall back to a typical phone focal length. The ratio is then snapped to A4 (1.414) or ID-1 (85.60 × 53.98 mm = 1.586) when it is within 6 %. A4 pages are saved at least at 150 dpi (1240 × 1754) and cards at least at 300 dpi (1011 × 638).
 
-**Shadow removal.** For each channel I estimate the paper brightness with a morphological closing, which erases the dark print, followed by a median blur. Dividing by that estimate makes the paper evenly white. The estimate is never allowed to fall below 55 % of the paper level, so large dark areas like the photo on an ID card are not "corrected" to white. The `bw` mode then applies an adaptive Gaussian threshold whose block size follows the page size.
+**Shadow removal.** For each channel I estimate the paper brightness with a morphological closing, which erases the dark print, followed by a median blur. Dividing by that estimate makes the paper evenly white. The estimate is never allowed to fall below 55 % of the paper level, so large dark areas like the photo on an ID card are not "corrected" to white. When the paper itself is coloured (a notebook cover, coloured forms), the `color` mode evens out only the lightness channel in LAB space, so the shadow disappears but the real colour is kept. The `bw` mode then applies an adaptive Gaussian threshold whose block size follows the page size.
 
 ## Results
 
-### Real photos (27 photos I took with my phone, checked by eye)
+### Real photos (31 photos I took with my phone, checked by eye)
 
 | document | photos | outline correct automatically |
 |---|---:|---:|
@@ -69,13 +69,16 @@ photo ──► downscale + morphological closing (erase the print)
 | phone lying on the table (any rectangle) | 4 | 3 |
 | receipts folded in the middle | 4 | 1 |
 | dark business card on a dark cloth | 3 | 0 |
-| **total** | **27** | **20** |
+| notebook cover (hand shadow, corner outside the photo) | 4 | 4 |
+| **total** | **31** | **24** |
 
 Most of the photos show personal documents, so I did not commit them. The photos in [`samples/photos`](samples/photos) are safe to share, and on the ID card I blurred the name, ID number, date, barcode and photo before publishing.
 
 ![page steps](samples/results/page_tilted_steps.jpg)
 
 ![ID card steps](samples/results/id_card_steps.jpg)
+
+![notebook steps](samples/results/notebook_cover_steps.jpg)
 
 ### Synthetic test set (exact ground truth)
 
