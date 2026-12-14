@@ -34,6 +34,16 @@ def remove_shadows(image, floor=0.55):
     return cv2.merge(out) if len(out) == 3 else out[0]
 
 
+def _paper_is_coloured(image, max_saturation=0.25):
+    """True when the dominant background of the page is clearly coloured."""
+    if image.ndim != 3:
+        return False
+    small = cv2.resize(image, (128, 128), interpolation=cv2.INTER_AREA)
+    hsv = cv2.cvtColor(small, cv2.COLOR_BGR2HSV)
+    bright = hsv[:, :, 2] >= np.percentile(hsv[:, :, 2], 50)      # paper, not print
+    return float(np.median(hsv[:, :, 1][bright])) / 255.0 > max_saturation
+
+
 def _stretch(gray, low=1, high=99):
     lo, hi = np.percentile(gray, (low, high))
     if hi - lo < 10:
@@ -49,6 +59,13 @@ def enhance(warped, mode="color"):
         raise ValueError(f"mode must be one of {MODES}")
     flat = remove_shadows(warped)
     if mode == "color":
+        if _paper_is_coloured(warped):
+            # coloured paper / covers: even out the light on the lightness channel
+            # only, so the real colour of the document is kept
+            lab = cv2.cvtColor(warped, cv2.COLOR_BGR2LAB)
+            lab[:, :, 0] = remove_shadows(lab[:, :, 0])
+            lab[:, :, 0] = _stretch(lab[:, :, 0])
+            return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
         lab = cv2.cvtColor(flat, cv2.COLOR_BGR2LAB)
         lab[:, :, 0] = _stretch(lab[:, :, 0])
         return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
